@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from app import config
@@ -47,7 +47,7 @@ class OpenSessionRequest(BaseModel):
 
 
 @router.post("/login")
-def teacher_login(body: LoginRequest, response: Response):
+def teacher_login(body: LoginRequest, request: Request, response: Response):
     with get_db() as conn:
         teacher = conn.execute(
             "SELECT id, username, full_name, password_hash FROM teachers WHERE username = ?",
@@ -57,12 +57,17 @@ def teacher_login(body: LoginRequest, response: Response):
     if not teacher or not verify_password(body.password, teacher["password_hash"]):
         raise HTTPException(status_code=401, detail="Login yoki parol noto'g'ri.")
 
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto", "").lower() == "https"
+    )
     token = create_session_token(teacher["id"], teacher["username"])
     response.set_cookie(
         key=config.SESSION_COOKIE_NAME,
         value=token,
         httponly=True,
         samesite="lax",
+        secure=is_https,
         max_age=config.SESSION_MAX_AGE_SECONDS,
         path="/",
     )
@@ -121,7 +126,10 @@ def change_password(
 def teacher_overview(_: dict[str, Any] = Depends(require_teacher_session)):
     with get_db() as conn:
         classes = teacher_service.get_classes_overview(conn)
-    return {"classes": classes}
+    return {
+        "classes": classes,
+        "storage_mode": config.get_storage_mode(),
+    }
 
 
 @router.get("/results")

@@ -46,7 +46,12 @@ def get_classes_overview(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             """,
             (r["id"],),
         ).fetchall()
-        sessions_list = [dict(s) for s in sessions]
+        sessions_list = []
+        for s in sessions:
+            sd = dict(s)
+            if sd.get("avg_score") is not None:
+                sd["avg_score"] = float(sd["avg_score"])
+            sessions_list.append(sd)
         active_session = next((s for s in sessions_list if s["is_active"] == 1), None)
         latest_session = active_session or (sessions_list[0] if sessions_list else None)
 

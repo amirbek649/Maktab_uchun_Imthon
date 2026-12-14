@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import sqlite3
 from typing import Any
 
 import bcrypt
@@ -42,21 +41,25 @@ def decode_session_token(token: str) -> dict[str, Any] | None:
         return None
 
 
-def ensure_default_teacher(conn: sqlite3.Connection) -> None:
+def ensure_default_teacher(conn: Any) -> None:
     row = conn.execute("SELECT id FROM teachers LIMIT 1").fetchone()
     if row:
         return
-    conn.execute(
-        """
-        INSERT INTO teachers (username, full_name, password_hash)
-        VALUES (?, ?, ?)
-        """,
-        (
-            config.DEFAULT_TEACHER_USERNAME,
-            config.DEFAULT_TEACHER_NAME,
-            hash_password(config.DEFAULT_TEACHER_PASSWORD),
-        ),
-    )
+    try:
+        conn.execute(
+            """
+            INSERT INTO teachers (username, full_name, password_hash)
+            VALUES (?, ?, ?)
+            """,
+            (
+                config.DEFAULT_TEACHER_USERNAME,
+                config.DEFAULT_TEACHER_NAME,
+                hash_password(config.DEFAULT_TEACHER_PASSWORD),
+            ),
+        )
+    except Exception:
+        # Another concurrent instance may have inserted it simultaneously
+        pass
 
 
 def require_teacher_session(

@@ -7,6 +7,7 @@ const tState = {
 
 const tEls = {
   teacherNameLabel: document.getElementById("teacher-name-label"),
+  storageWarning: document.getElementById("storage-warning"),
   alertBox: document.getElementById("teacher-alert"),
   classCards: document.getElementById("class-cards"),
   sessionBanner: document.getElementById("session-banner"),
@@ -94,6 +95,11 @@ async function loadOverview() {
   const res = await apiFetch("/api/teacher/overview");
   const data = await res.json();
   tState.classes = data.classes || [];
+  if (data.storage_mode === "sqlite_ephemeral" && tEls.storageWarning) {
+    tEls.storageWarning.textContent =
+      "Diqqat: Hozirda Vercel'da vaqtinchalik xotira (/tmp) ishlatilmoqda. O‘quvchilar natijalari doimiy saqlanishi uchun Vercel loyihasiga PostgreSQL (masalan, Neon yoki Supabase) ulab, DATABASE_URL o‘zgaruvchisini kiriting.";
+    tEls.storageWarning.classList.remove("hidden");
+  }
   renderClassCards();
   renderSessionControls();
 }

@@ -430,3 +430,34 @@ def test_timer_auto_submit_templates_and_multi_session_lifecycle(client: TestCli
     assert len(cur_res.json()["results"]) == 1
 
 
+def test_vercel_mode_favicon_and_pg_sql_translator(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from app.database import _translate_qmarks_to_pg
+
+    assert (
+        _translate_qmarks_to_pg("SELECT * FROM t WHERE a = ? AND b = 'x?'")
+        == "SELECT * FROM t WHERE a = %s AND b = 'x?'"
+    )
+
+    monkeypatch.setattr(config, "IS_VERCEL", True)
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path / "vercel_tmp")
+    monkeypatch.setattr(config, "UPLOADS_DIR", tmp_path / "vercel_tmp" / "uploads")
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "vercel_tmp" / "bsb.db")
+
+    bootstrap()
+    with TestClient(app) as c:
+        assert c.get("/favicon.ico").status_code == 204
+        assert c.get("/").status_code == 200
+        c.post(
+            "/api/teacher/login",
+            json={
+                "username": config.DEFAULT_TEACHER_USERNAME,
+                "password": config.DEFAULT_TEACHER_PASSWORD,
+            },
+        )
+        ov = c.get("/api/teacher/overview")
+        assert ov.status_code == 200
+        assert ov.json()["storage_mode"] == "sqlite_ephemeral"
+
+
