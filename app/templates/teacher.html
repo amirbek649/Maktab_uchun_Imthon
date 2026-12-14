@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>O‘qituvchi paneli — BSB</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-badge">BSB</span>
+        <span>O‘qituvchi paneli</span>
+      </a>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span id="teacher-name-label" style="font-size:0.9rem; color:var(--text-muted); margin-right:6px;"></span>
+        <button id="btn-sync-files" class="btn btn-outline btn-sm">🔄 Fayllarni sinxronlash</button>
+        <button id="btn-open-upload" class="btn btn-outline btn-sm">+ Yangi sinf qo‘shish</button>
+        <button id="btn-open-pwd" class="btn btn-outline btn-sm">🔑 Parol</button>
+        <button id="btn-logout" class="btn btn-outline btn-sm">Chiqish</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-wrap">
+    <div id="teacher-alert" class="alert hidden"></div>
+
+    <section style="margin-bottom:20px;">
+      <h2 style="margin:0 0 12px;">Sinflar bo‘yicha ko‘rsatkichlar</h2>
+      <div id="class-cards" class="class-cards-grid"></div>
+    </section>
+
+    <!-- Tanlangan sinf uchun test boshqaruvi -->
+    <section id="session-banner" class="session-banner hidden">
+      <div>
+        <div style="font-weight:700; font-size:1.02rem;" id="session-banner-title"></div>
+        <div style="font-size:0.88rem; color:var(--text-muted);" id="session-banner-meta"></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btn-update-questions" class="btn btn-outline btn-sm">📄 Savollarni yangilash</button>
+        <button id="btn-close-session" class="btn btn-danger btn-sm hidden">🔒 Joriy testni yopish</button>
+        <button id="btn-open-new-session" class="btn btn-primary btn-sm hidden">+ Yangi test ochish</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <div>
+          <h3 style="margin:0;" id="results-heading">Barcha sinflar natijalari</h3>
+          <span style="font-size:0.86rem; color:var(--text-muted);" id="results-count-label"></span>
+        </div>
+        <button id="btn-export-xlsx" class="btn btn-success">
+          ⬇ Excel (.xlsx) yuklab olish
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-filters">
+          <input
+            type="text"
+            id="filter-search"
+            class="form-control"
+            style="max-width:260px;"
+            placeholder="O‘quvchi ism-familiyasi..."
+          />
+          <select id="filter-session" class="form-control hidden" style="max-width:230px;"></select>
+          <select id="filter-status" class="form-control" style="max-width:210px;">
+            <option value="all">Holat: Barchasi</option>
+            <option value="submitted">Faqat topshirganlar</option>
+            <option value="in_progress">Jarayonda</option>
+            <option value="not_started">Topshirmaganlar</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>№</th>
+              <th>Ism-familiya</th>
+              <th>Sinf</th>
+              <th>Test</th>
+              <th>Holat</th>
+              <th>Ball (50 dan)</th>
+              <th>To‘g‘ri</th>
+              <th>Noto‘g‘ri</th>
+              <th>Topshirilgan vaqt</th>
+              <th>Amal</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Batafsil ko'rish modali -->
+  <div id="detail-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:820px;">
+      <div class="modal-header">
+        <h3 id="detail-title">Test tafsilotlari</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('detail-modal')">✕</button>
+      </div>
+      <div id="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- Yangi sinf yuklash modali -->
+  <div id="upload-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-header">
+        <h3>Yangi sinf va savollar yuklash</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('upload-modal')">✕</button>
+      </div>
+
+      <div class="template-box">
+        <div style="font-weight:600; font-size:0.9rem; margin-bottom:6px;">
+          📥 Shablon .xlsx fayllar namunalari
+        </div>
+        <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
+          Xatolik chiqmasligi uchun o‘quvchilar va savollarni quyidagi shablonlar asosida tayyorlang (kamida 25 ta savol bo‘lishi shart):
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="/api/teacher/templates/students.xlsx" class="btn btn-outline btn-sm">⬇ O‘quvchilar shabloni (.xlsx)</a>
+          <a href="/api/teacher/templates/questions.xlsx" class="btn btn-outline btn-sm">⬇ Savol-javob shabloni (.xlsx)</a>
+        </div>
+      </div>
+
+      <form id="upload-form">
+        <div class="form-group">
+          <label class="form-label" for="upload-class-name">Sinf nomi (masalan: 8-A)</label>
+          <input id="upload-class-name" type="text" class="form-control" placeholder="Shablon faylidan yuklasangiz sinf nomini kiriting" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="upload-student-file">O‘quvchilar ro‘yxati (.xls yoki .xlsx)</label>
+          <input id="upload-student-file" type="file" accept=".xls,.xlsx" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="upload-question-file">Savol-javob fayli (.xlsx)</label>
+          <input id="upload-question-file" type="file" accept=".xlsx" class="form-control" required />
+        </div>
+        <div id="upload-error" class="alert alert-error hidden"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('upload-modal')">Bekor qilish</button>
+          <button type="submit" id="btn-upload-submit" class="btn btn-primary">Yuklash va saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Yangi test ochish modali -->
+  <div id="new-session-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 id="new-session-modal-title">Yangi test ochish</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('new-session-modal')">✕</button>
+      </div>
+      <form id="new-session-form">
+        <div class="form-group">
+          <label class="form-label" for="new-session-title">Test nomi</label>
+          <input id="new-session-title" type="text" class="form-control" placeholder="Masalan: 2-BSB" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-session-duration">Ajratilgan vaqt (daqiqa)</label>
+          <input id="new-session-duration" type="number" class="form-control" min="1" max="180" value="20" required />
+        </div>
+        <div id="new-session-error" class="alert alert-error hidden"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('new-session-modal')">Bekor qilish</button>
+          <button type="submit" id="btn-new-session-submit" class="btn btn-primary">Testni ochish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Savollar bazasini yangilash modali -->
+  <div id="update-q-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="update-q-title">Savollarni yangilash</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('update-q-modal')">✕</button>
+      </div>
+      <div class="template-box">
+        <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:8px;">
+          Oldingi BSB natijalari saqlanib qoladi. Yangi savollar uchun shablondan foydalaning:
+        </div>
+        <a href="/api/teacher/templates/questions.xlsx" class="btn btn-outline btn-sm">⬇ Savol-javob shabloni (.xlsx)</a>
+      </div>
+      <form id="update-q-form">
+        <div class="form-group">
+          <label class="form-label" for="update-q-file">Yangi savol-javob fayli (.xlsx)</label>
+          <input id="update-q-file" type="file" accept=".xlsx" class="form-control" required />
+        </div>
+        <div id="update-q-error" class="alert alert-error hidden"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('update-q-modal')">Bekor qilish</button>
+          <button type="submit" id="btn-update-q-submit" class="btn btn-primary">Savollarni saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Parol o'zgartirish modali -->
+  <div id="pwd-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h3>Parolni o‘zgartirish</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('pwd-modal')">✕</button>
+      </div>
+      <form id="pwd-form">
+        <div class="form-group">
+          <label class="form-label" for="cur-pwd">Joriy parol</label>
+          <input id="cur-pwd" type="password" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-pwd">Yangi parol</label>
+          <input id="new-pwd" type="password" class="form-control" minlength="4" required />
+        </div>
+        <div id="pwd-msg" class="alert hidden"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('pwd-modal')">Yopish</button>
+          <button type="submit" class="btn btn-primary">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/teacher.js"></script>
+</body>
+</html>

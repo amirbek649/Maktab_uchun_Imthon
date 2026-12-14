@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>O‘quvchi bo‘limi — BSB</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-badge">BSB</span>
+        <span>O‘quvchi bo‘limi</span>
+      </a>
+      <a href="/" class="btn btn-outline btn-sm">← Bosh sahifa</a>
+    </div>
+  </header>
+
+  <main class="container page-wrap">
+    <div class="narrow-wrap">
+      <div id="global-alert" class="alert alert-error hidden"></div>
+
+      <!-- 1. Sinf va o'quvchi tanlash -->
+      <section id="view-select" class="card">
+        <h2 style="margin-top:0;">BSB testini boshlash</h2>
+        <p style="color:var(--text-muted); margin-top:4px;">
+          1-qadam: sinfingizni tanlang. 2-qadam: ro‘yxatdan ism-familiyangizni tanlang.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label">1. Sinfni tanlang</label>
+          <div id="class-list" class="class-pill-grid"></div>
+        </div>
+
+        <div id="student-step" class="form-group hidden">
+          <label class="form-label" for="student-search">2. O‘quvchini tanlang (<span id="selected-class-label"></span>)</label>
+          <input
+            type="text"
+            id="student-search"
+            class="form-control"
+            placeholder="Ism yoki familiyani yozib qidiring..."
+            style="margin-bottom:10px;"
+          />
+          <div id="student-list" class="student-list-box"></div>
+        </div>
+
+        <div id="already-submitted-box" class="alert alert-warning hidden"></div>
+
+        <div style="margin-top:20px; display:flex; justify-content:flex-end;">
+          <button id="btn-start-test" class="btn btn-primary" disabled>
+            Testni boshlash →
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Faol test oynasi -->
+      <section id="view-test" class="card hidden">
+        <div class="test-status-bar">
+          <div>
+            <strong id="test-student-name"></strong>
+            <div style="font-size:0.86rem; color:var(--text-muted);" id="test-class-meta"></div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span id="test-timer" class="timer-pill">⏱ 20:00</span>
+            <span id="save-indicator" class="badge badge-success">Avtomatik saqlanmoqda</span>
+            <span id="answered-counter" class="badge badge-neutral">0 / 25 javob</span>
+            <button id="btn-open-finish" class="btn btn-success btn-sm">Testni yakunlash</button>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width:0%"></div>
+        </div>
+
+        <div id="q-nav-grid" class="q-nav-grid"></div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span id="q-number-badge" class="badge badge-neutral">Savol 1 / 25</span>
+            <span class="badge badge-neutral">2 ball</span>
+          </div>
+          <div id="q-text" class="question-title"></div>
+          <div id="options-container" class="options-stack"></div>
+        </div>
+
+        <div class="test-footer">
+          <button id="btn-prev" class="btn btn-outline">← Oldingi savol</button>
+          <button id="btn-next" class="btn btn-primary">Keyingi savol →</button>
+        </div>
+      </section>
+
+      <!-- 3. Yakuniy natija oynasi -->
+      <section id="view-result" class="card hidden">
+        <h2 style="margin-top:0; text-align:center;">Test yakunlandi!</h2>
+        <p style="text-align:center; color:var(--text-muted); margin-top:4px;" id="res-student-meta"></p>
+
+        <div class="result-score-box">
+          <div style="font-size:0.95rem; color:var(--text-muted); margin-bottom:6px;">Umumiy natijangiz</div>
+          <div id="res-score" class="result-score-big">0 / 50</div>
+          <div id="res-percent" style="margin-top:6px; font-weight:600; color:var(--success);"></div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">To‘g‘ri javoblar</div>
+            <div id="res-correct" class="stat-value" style="color:var(--success);">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Noto‘g‘ri javoblar</div>
+            <div id="res-wrong" class="stat-value" style="color:var(--danger);">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Topshirilgan vaqt</div>
+            <div id="res-time" class="stat-value" style="font-size:1rem;">—</div>
+          </div>
+        </div>
+
+        <div id="result-note-box" class="alert alert-success">
+          Natijangiz bazaga saqlandi va o‘qituvchi paneliga yuborildi.
+        </div>
+
+        <div style="text-align:center;">
+          <a href="/" class="btn btn-primary">Bosh sahifaga qaytish</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Yakunlash tasdiqlash oynasi -->
+  <div id="finish-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header">
+        <h3>Testni yakunlaysizmi?</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-finish">✕</button>
+      </div>
+      <p id="finish-summary-text" style="color:var(--text-muted);"></p>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+        <button type="button" class="btn btn-outline" id="btn-cancel-finish">Davom etish</button>
+        <button type="button" class="btn btn-success" id="btn-confirm-finish">Ha, yakunlash</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/student.js"></script>
+</body>
+</html>

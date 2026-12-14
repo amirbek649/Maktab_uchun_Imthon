@@ -1,0 +1,1 @@
+"""FastAPI yo'nalishlari (routes)."""

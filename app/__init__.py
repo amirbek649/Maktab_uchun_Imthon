@@ -1,0 +1,1 @@
+"""BSB Elektron baholash platformasi."""
